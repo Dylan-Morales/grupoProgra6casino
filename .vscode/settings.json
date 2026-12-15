@@ -1,0 +1,7 @@
+{
+    "code-runner.runInTerminal": true,
+    "code-runner.saveAllFilesBeforeRun": true,
+    "code-runner.executorMap": {
+        "cpp": "cd $dir; g++ *.cpp -o casino.exe; if ($?) { .\\casino.exe }"
+    }
+}
