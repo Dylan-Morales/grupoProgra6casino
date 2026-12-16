@@ -3,7 +3,6 @@
 #include <iostream>
 #include <fstream>
 #include <cstring>
-#include <cstdlib>
 
 using namespace std;
 
@@ -30,6 +29,33 @@ int obtenerSiguienteIdTransaccion()
     return idActual + 1;
 }
 
+void emitirComprobanteOficialTxt(TransaccionCaja transaccion, Jugador jugador)
+{
+    fstream archivoTxt;
+    archivoTxt.open("comprobantes_caja.txt", ios::app);
+
+    if (archivoTxt)
+    {
+        archivoTxt << "==========================================" << endl;
+        archivoTxt << "      CASINO  - COMPROBANTE         " << endl;
+        archivoTxt << "==========================================" << endl;
+        archivoTxt << "Nro. Comprobante:   #" << transaccion.idTransaccion << endl;
+        archivoTxt << "Fecha y Hora:       " << transaccion.fechaHora << endl;
+        archivoTxt << "Operación:          " << transaccion.tipoOperacion << endl;
+        archivoTxt << "------------------------------------------" << endl;
+        archivoTxt << "ID Jugador:         " << jugador.idJugador << endl;
+        archivoTxt << "Nombre:             " << jugador.nombre << endl;
+        archivoTxt << "Carnet:             " << jugador.carnet << endl;
+        archivoTxt << "Categoría:          " << jugador.categoria << endl;
+        archivoTxt << "------------------------------------------" << endl;
+        archivoTxt << "Monto en Bs:        " << transaccion.montoBs << " Bs" << endl;
+        archivoTxt << "Fichas Equivalentes:" << transaccion.fichasEquivalentes << " fichas" << endl;
+        archivoTxt << "Saldo Actualizado:  " << jugador.saldoBs << " Bs" << endl;
+        archivoTxt << "==========================================\n" << endl;
+        archivoTxt.close();
+    }
+}
+
 void depositarSaldo()
 {
     if (!existenJugadores())
@@ -38,71 +64,97 @@ void depositarSaldo()
     }
     else
     {
-        Jugador jugador;
+        Jugador jugadorLeido;
+        Jugador jugadorElegido;
         char carnetBuscado[15];
         fstream archivo;
         bool encontrado = false;
+        int posicion = 0;
+        int posicionEncontrada = -1;
+
         archivo.open("jugadores.dat", ios::in | ios::out | ios::binary);
 
         if (archivo)
         {
             cout << "Ingrese el carnet del jugador para comprar fichas: " << endl;
-            cin.ignore();
+            cin.ignore(1000, '\n');
             cin.getline(carnetBuscado, 15);
-
-            while (archivo.read((char*)&jugador, sizeof(Jugador)) && encontrado == false)
+            if (cin.fail())
             {
-                if (strcmp(jugador.carnet, carnetBuscado) == 0 && jugador.activo == true)
+                cin.clear();
+                cin.ignore(1000, '\n');
+            }
+
+            while (archivo.read((char*)&jugadorLeido, sizeof(Jugador)) && encontrado == false)
+            {
+                if (strcmp(jugadorLeido.carnet, carnetBuscado) == 0 && jugadorLeido.activo == true)
                 {
                     encontrado = true;
-                    float monto;
-                    cout << "Jugador: " << jugador.nombre << endl;
-                    cout << "Saldo actual: " << jugador.saldoBs << " Bs (" << static_cast<int>(jugador.saldoBs) << " fichas)" << endl;
-                    cout << "Tasa de cambio: 1 Bs = 1 ficha" << endl;
-                    cout << "Ingrese el monto en Bs a depositar: " << endl;
-                    cin >> monto;
-
-                    while (monto <= 0)
-                    {
-                        cout << "ERROR. Ingrese un monto mayor a 0: " << endl;
-                        cin >> monto;
-                    }
-
-                    jugador.saldoBs = jugador.saldoBs + monto;
-
-                    if (jugador.saldoBs >= 1000)
-                    {
-                        strcpy(jugador.categoria, "VIP");
-                    }
-
-                    archivo.seekp(-static_cast<int>(sizeof(Jugador)), ios::cur);
-                    archivo.write((char*)&jugador, sizeof(Jugador));
-
-                    TransaccionCaja nuevaTransaccion;
-                    nuevaTransaccion.idTransaccion = obtenerSiguienteIdTransaccion();
-                    nuevaTransaccion.idJugador = jugador.idJugador;
-                    strcpy(nuevaTransaccion.tipoOperacion, "Compra Fichas");
-                    nuevaTransaccion.montoBs = monto;
-                    nuevaTransaccion.fichasEquivalentes = static_cast<int>(monto);
-
-                    cout << "Ingrese la fecha y hora (ej. 14/12/2026 20:00): " << endl;
-                    cin.ignore();
-                    cin.getline(nuevaTransaccion.fechaHora, 25);
-
-                    fstream archivoTransacciones;
-                    archivoTransacciones.open("transacciones.dat", ios::app | ios::binary);
-                    if (archivoTransacciones)
-                    {
-                        archivoTransacciones.write((char*)&nuevaTransaccion, sizeof(TransaccionCaja));
-                        archivoTransacciones.close();
-                    }
-
-                    cout << "Compra de fichas realizada con éxito." << endl;
-                    cout << "Fichas acreditadas: " << nuevaTransaccion.fichasEquivalentes << " fichas" << endl;
-                    cout << "Nuevo saldo: " << jugador.saldoBs << " Bs (" << static_cast<int>(jugador.saldoBs) << " fichas)" << endl;
-                    cout << "Categoría actual: " << jugador.categoria << endl;
+                    jugadorElegido = jugadorLeido;
+                    posicionEncontrada = posicion;
                 }
+                posicion++;
             }
+
+            if (encontrado == true)
+            {
+                float monto;
+                cout << "Jugador: " << jugadorElegido.nombre << endl;
+                cout << "Saldo actual: " << jugadorElegido.saldoBs << " Bs (" << static_cast<int>(jugadorElegido.saldoBs) << " fichas)" << endl;
+                cout << "Tasa de cambio: 1 Bs = 1 ficha" << endl;
+                cout << "Ingrese el monto en Bs a depositar: " << endl;
+                cin >> monto;
+
+                while (monto <= 0)
+                {
+                    cout << "ERROR. Ingrese un monto mayor a 0: " << endl;
+                    cin >> monto;
+                }
+
+                jugadorElegido.saldoBs = jugadorElegido.saldoBs + monto;
+
+                if (jugadorElegido.saldoBs >= 1000)
+                {
+                    strcpy(jugadorElegido.categoria, "VIP");
+                }
+
+                archivo.clear();
+                archivo.seekp(posicionEncontrada * sizeof(Jugador), ios::beg);
+                archivo.write((char*)&jugadorElegido, sizeof(Jugador));
+
+                TransaccionCaja nuevaTransaccion;
+                nuevaTransaccion.idTransaccion = obtenerSiguienteIdTransaccion();
+                nuevaTransaccion.idJugador = jugadorElegido.idJugador;
+                strcpy(nuevaTransaccion.tipoOperacion, "Compra Fichas");
+                nuevaTransaccion.montoBs = monto;
+                nuevaTransaccion.fichasEquivalentes = static_cast<int>(monto);
+
+                cout << "Ingrese la fecha y hora (ej. 14/12/2026 20:00): " << endl;
+                cin.ignore(1000, '\n');
+                cin.getline(nuevaTransaccion.fechaHora, 25);
+                if (cin.fail())
+                {
+                    cin.clear();
+                    cin.ignore(1000, '\n');
+                }
+
+                fstream archivoTransacciones;
+                archivoTransacciones.open("transacciones.dat", ios::app | ios::binary);
+                if (archivoTransacciones)
+                {
+                    archivoTransacciones.write((char*)&nuevaTransaccion, sizeof(TransaccionCaja));
+                    archivoTransacciones.close();
+                }
+
+                emitirComprobanteOficialTxt(nuevaTransaccion, jugadorElegido);
+
+                cout << "Compra de fichas realizada con éxito." << endl;
+                cout << "Fichas acreditadas: " << nuevaTransaccion.fichasEquivalentes << " fichas" << endl;
+                cout << "Nuevo saldo: " << jugadorElegido.saldoBs << " Bs (" << static_cast<int>(jugadorElegido.saldoBs) << " fichas)" << endl;
+                cout << "Categoría actual: " << jugadorElegido.categoria << endl;
+                cout << "Comprobante oficial emitido en 'comprobantes_caja.txt'." << endl;
+            }
+
             archivo.close();
         }
         else
@@ -125,71 +177,103 @@ void retirarSaldo()
     }
     else
     {
-        Jugador jugador;
+        Jugador jugadorLeido;
+        Jugador jugadorElegido;
         char carnetBuscado[15];
         fstream archivo;
         bool encontrado = false;
+        int posicion = 0;
+        int posicionEncontrada = -1;
+
         archivo.open("jugadores.dat", ios::in | ios::out | ios::binary);
 
         if (archivo)
         {
             cout << "Ingrese el carnet del jugador para canjear fichas: " << endl;
-            cin.ignore();
+            cin.ignore(1000, '\n');
             cin.getline(carnetBuscado, 15);
-
-            while (archivo.read((char*)&jugador, sizeof(Jugador)) && encontrado == false)
+            if (cin.fail())
             {
-                if (strcmp(jugador.carnet, carnetBuscado) == 0 && jugador.activo == true)
+                cin.clear();
+                cin.ignore(1000, '\n');
+            }
+
+            while (archivo.read((char*)&jugadorLeido, sizeof(Jugador)) && encontrado == false)
+            {
+                if (strcmp(jugadorLeido.carnet, carnetBuscado) == 0 && jugadorLeido.activo == true)
                 {
                     encontrado = true;
+                    jugadorElegido = jugadorLeido;
+                    posicionEncontrada = posicion;
+                }
+                posicion++;
+            }
 
-                    if (jugador.saldoBs <= 0)
+            if (encontrado == true)
+            {
+                if (jugadorElegido.saldoBs <= 0)
+                {
+                    cout << "El jugador no tiene fichas ni saldo disponible para retirar." << endl;
+                }
+                else
+                {
+                    float monto;
+                    cout << "Jugador: " << jugadorElegido.nombre << endl;
+                    cout << "Disponible: " << static_cast<int>(jugadorElegido.saldoBs) << " fichas (" << jugadorElegido.saldoBs << " Bs)" << endl;
+                    cout << "Ingrese la cantidad de fichas a canjear por Bs: " << endl;
+                    cin >> monto;
+
+                    while (monto <= 0 || monto > jugadorElegido.saldoBs)
                     {
-                        cout << "El jugador no tiene fichas ni saldo disponible para retirar." << endl;
-                    }
-                    else
-                    {
-                        float monto;
-                        cout << "Jugador: " << jugador.nombre << endl;
-                        cout << "Disponible: " << static_cast<int>(jugador.saldoBs) << " fichas (" << jugador.saldoBs << " Bs)" << endl;
-                        cout << "Ingrese la cantidad de fichas a canjear por Bs: " << endl;
+                        cout << "ERROR. Ingrese una cantidad válida (mayor a 0 y menor o igual a sus fichas): " << endl;
                         cin >> monto;
-
-                        while (monto <= 0 || monto > jugador.saldoBs)
-                        {
-                            cout << "ERROR. Ingrese una cantidad válida (mayor a 0 y menor o igual a sus fichas): " << endl;
-                            cin >> monto;
-                        }
-
-                        jugador.saldoBs = jugador.saldoBs - monto;
-
-                        archivo.seekp(-static_cast<int>(sizeof(Jugador)), ios::cur);
-                        archivo.write((char*)&jugador, sizeof(Jugador));
-
-                        TransaccionCaja nuevaTransaccion;
-                        nuevaTransaccion.idTransaccion = obtenerSiguienteIdTransaccion();
-                        nuevaTransaccion.idJugador = jugador.idJugador;
-                        strcpy(nuevaTransaccion.tipoOperacion, "Canje Fichas");
-                        nuevaTransaccion.montoBs = monto;
-                        nuevaTransaccion.fichasEquivalentes = static_cast<int>(monto);
-
-                        cout << "Ingrese la fecha y hora (ej. 14/12/2026 20:00): " << endl;
-                        cin.ignore();
-                        cin.getline(nuevaTransaccion.fechaHora, 25);
-
-                        fstream archivoTransacciones;
-                        archivoTransacciones.open("transacciones.dat", ios::app | ios::binary);
-                        if (archivoTransacciones)
-                        {
-                            archivoTransacciones.write((char*)&nuevaTransaccion, sizeof(TransaccionCaja));
-                            archivoTransacciones.close();
-                        }
-
-                        cout << "Canje realizado con éxito. Entregado: " << monto << " Bs." << endl;
-                        cout << "Saldo restante: " << jugador.saldoBs << " Bs (" << static_cast<int>(jugador.saldoBs) << " fichas)" << endl;
                     }
+
+                    jugadorElegido.saldoBs = jugadorElegido.saldoBs - monto;
+
+                    if (jugadorElegido.saldoBs < 1000 && strcmp(jugadorElegido.categoria, "VIP") == 0)
+                    {
+                        strcpy(jugadorElegido.categoria, "Estándar");
+                        cout << "Al bajar de 1000 Bs, la categoría del jugador volvió a Estándar." << endl;
+                    }
+
+                    archivo.clear();
+                    archivo.seekp(posicionEncontrada * sizeof(Jugador), ios::beg);
+                    archivo.write((char*)&jugadorElegido, sizeof(Jugador));
+
+                    TransaccionCaja nuevaTransaccion;
+                    nuevaTransaccion.idTransaccion = obtenerSiguienteIdTransaccion();
+                    nuevaTransaccion.idJugador = jugadorElegido.idJugador;
+                    strcpy(nuevaTransaccion.tipoOperacion, "Canje Fichas");
+                    nuevaTransaccion.montoBs = monto;
+                    nuevaTransaccion.fichasEquivalentes = static_cast<int>(monto);
+
+                    cout << "Ingrese la fecha y hora (ej. 14/12/2026 20:00): " << endl;
+                    cin.ignore(1000, '\n');
+                    cin.getline(nuevaTransaccion.fechaHora, 25);
+                    if (cin.fail())
+                    {
+                        cin.clear();
+                        cin.ignore(1000, '\n');
+                    }
+
+                    fstream archivoTransacciones;
+                    archivoTransacciones.open("transacciones.dat", ios::app | ios::binary);
+                    if (archivoTransacciones)
+                    {
+                        archivoTransacciones.write((char*)&nuevaTransaccion, sizeof(TransaccionCaja));
+                        archivoTransacciones.close();
+                    }
+
+                    emitirComprobanteOficialTxt(nuevaTransaccion, jugadorElegido);
+
+                    cout << "Canje realizado con éxito. Entregado: " << monto << " Bs." << endl;
+                    cout << "Saldo restante: " << jugadorElegido.saldoBs << " Bs (" << static_cast<int>(jugadorElegido.saldoBs) << " fichas)" << endl;
+                    cout << "Categoría actual: " << jugadorElegido.categoria << endl;
+                    cout << "Comprobante oficial emitido en 'comprobantes_caja.txt'." << endl;
                 }
             }
+
             archivo.close();
         }
         else
@@ -212,7 +296,8 @@ void consultarMovimientosJugador()
     }
     else
     {
-        Jugador jugador;
+        Jugador jugadorLeido;
+        Jugador jugadorElegido;
         char carnetBuscado[15];
         fstream archivo;
         bool encontrado = false;
@@ -221,19 +306,25 @@ void consultarMovimientosJugador()
         if (archivo)
         {
             cout << "Ingrese el carnet del jugador: " << endl;
-            cin.ignore();
+            cin.ignore(1000, '\n');
             cin.getline(carnetBuscado, 15);
-
-            while (archivo.read((char*)&jugador, sizeof(Jugador)) && encontrado == false)
+            if (cin.fail())
             {
-                if (strcmp(jugador.carnet, carnetBuscado) == 0 && jugador.activo == true)
+                cin.clear();
+                cin.ignore(1000, '\n');
+            }
+
+            while (archivo.read((char*)&jugadorLeido, sizeof(Jugador)) && encontrado == false)
+            {
+                if (strcmp(jugadorLeido.carnet, carnetBuscado) == 0 && jugadorLeido.activo == true)
                 {
                     encontrado = true;
+                    jugadorElegido = jugadorLeido;
                     cout << "\n=======================================\n" << endl;
-                    cout << "Jugador:            " << jugador.nombre << endl;
-                    cout << "Saldo Bs:           " << jugador.saldoBs << " Bs" << endl;
-                    cout << "Fichas disponibles: " << static_cast<int>(jugador.saldoBs) << " fichas" << endl;
-                    cout << "Categoría:          " << jugador.categoria << endl;
+                    cout << "Jugador:            " << jugadorElegido.nombre << endl;
+                    cout << "Saldo Bs:           " << jugadorElegido.saldoBs << " Bs" << endl;
+                    cout << "Fichas disponibles: " << static_cast<int>(jugadorElegido.saldoBs) << " fichas" << endl;
+                    cout << "Categoría:          " << jugadorElegido.categoria << endl;
                     cout << "\n=======================================\n" << endl;
                 }
             }
@@ -255,7 +346,7 @@ void consultarMovimientosJugador()
             {
                 while (archivoTransacciones.read((char*)&transaccion, sizeof(TransaccionCaja)))
                 {
-                    if (transaccion.idJugador == jugador.idJugador)
+                    if (transaccion.idJugador == jugadorElegido.idJugador)
                     {
                         tieneMovimientos = true;
                         cout << "ID Transacción: " << transaccion.idTransaccion << endl;
