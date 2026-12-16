@@ -389,6 +389,17 @@ void jugarPartidaBlackjack()
     jugadorElegido.saldoBs = jugadorElegido.saldoBs + gananciaNeta;
     cout << "Nuevo saldo de " << jugadorElegido.nombre << ": " << jugadorElegido.saldoBs << " Bs" << endl;
 
+    if (jugadorElegido.saldoBs >= 1000 && strcmp(jugadorElegido.categoria, "VIP") != 0)
+    {
+        strcpy(jugadorElegido.categoria, "VIP");
+        cout << "¡Felicidades! Al superar los 1000 Bs de saldo, " << jugadorElegido.nombre << " ascendió a categoría VIP." << endl;
+    }
+    else if (jugadorElegido.saldoBs < 1000 && strcmp(jugadorElegido.categoria, "VIP") == 0)
+    {
+        strcpy(jugadorElegido.categoria, "Estándar");
+        cout << "El saldo de " << jugadorElegido.nombre << " bajó de 1000 Bs. Su categoría volvió a Estándar." << endl;
+    }
+
     int posicion = 0;
     bool actualizado = false;
     Jugador jugadorArchivo;
@@ -401,6 +412,7 @@ void jugarPartidaBlackjack()
             {
                 actualizado = true;
                 jugadorArchivo.saldoBs = jugadorElegido.saldoBs;
+                strcpy(jugadorArchivo.categoria, jugadorElegido.categoria);
                 archivoJugadores.seekp(posicion * sizeof(Jugador), ios::beg);
                 archivoJugadores.write((char*)&jugadorArchivo, sizeof(Jugador));
             }
